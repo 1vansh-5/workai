@@ -19,6 +19,13 @@ STOP = {
     "chana", "sarson", "baingan", "gobhi", "pyaz", "aam", "rokein", "roko", "jhulsa",
     "में", "है", "हैं", "क्या", "कैसे", "का", "की", "के", "को", "से", "और",
     "मुझे", "बताएं", "बताइए", "रोकें", "रोकथाम", "करें", "करना", "धान", "चावल",
+    # Common question and assistant-prompt words must not drown out disease terms.
+    "ask", "asking", "asked", "discuss", "discussed", "earlier", "explain",
+    "explaining", "experimental", "image", "model", "suggestion", "relevant",
+    "local", "guidance", "farmer", "farmers", "information", "details",
+    "specific", "record", "records", "library", "please", "could", "would",
+    "should", "does", "did", "do", "am", "cause", "causes", "caused",
+    "because", "which", "when", "where", "why", "who", "some", "any", "is", "are",
     "गेहूं", "गेहूँ", "मक्का", "टमाटर", "आलू", "चना", "मसूर", "अरहर", "सरसों",
     "बैंगन", "गोभी", "प्याज", "आम", "लीची", "जीवाणु", "झुलसा", "रोग", "पत्ती", "फसल",
 }
@@ -118,9 +125,10 @@ class KnowledgeSearch:
                 + 3 * len(disease_tokens & keyword_words)
                 + len(disease_tokens & detail_words)
             )
+            # Real farmer questions and image prompts contain filler words.
+            # Rank on positive disease/title overlap instead of requiring every
+            # query token to occur in the disease title (which caused false misses).
             minimum_score = 5 if len(disease_tokens) > 1 else 1
-            if len(disease_tokens) > 1 and not disease_tokens.issubset(core_words):
-                continue
             if score >= minimum_score:
                 ranked.append((score, row))
 
