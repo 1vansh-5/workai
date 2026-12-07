@@ -354,7 +354,8 @@ def health():
             **KCC_STATUS,
             "configured": bool(os.getenv("DATA_GOV_IN_API_KEY")),
         },
-        "generative_model": "not trained / not loaded",
+        "generative_model": "optional local Ollama model; not trained by this project",
+        "local_assistant": "available under /api/assistant when Ollama is running",
         "scan_model": "browser ONNX model (static/plant_disease.onnx)",
         "crop_recommender": (
             "ready"
