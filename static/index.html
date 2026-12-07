@@ -595,7 +595,7 @@
             <div class="brandmark">✳</div>
             <div>AgriVision<small>Rice and maize guide</small></div>
         </div>
-        <div class="topright"><span class="local"><i></i>Image model runs in browser</span><span
+        <div class="topright"><span class="local"><i></i>Experimental image model</span><span
                 class="lang">English</span></div>
     </header>
     <main class="wrap">
@@ -633,7 +633,7 @@
                 <section class="card chat">
                     <div class="chathead">
                         <div>
-                            <h2>Ask AgriVision</h2><span class="sub">Search local crop notes; KCC answers appear when the service is available.</span>
+                            <h2>Ask AgriVision</h2><span class="sub">Search local crop notes, or enable the local Ollama assistant for guided explanations and follow-up context.</span>
                         </div><button class="agent" id="localAiToggle" type="button" aria-pressed="false">Enable local AI</button>
                     </div>
                     <div class="chat-options" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0">
@@ -642,9 +642,9 @@
                         <label class="sub" for="chatImage">Attach plant photo</label>
                         <input id="chatImage" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Attach a plant photo">
                     </div>
-                    <div class="note">Local AI uses retrieved crop records. Image suggestions are experimental (about 50.4% validation accuracy), not confirmed diagnoses.</div>
+                    <div class="note">Local AI uses the Ollama model with retrieved crop records and saved conversation context. Image suggestions are experimental (about 50.4% validation accuracy), not confirmed diagnoses.</div>
                     <div class="log" id="log">
-                        <div class="bubble bot"><strong>Describe the crop and visible symptoms.</strong>Example: “rice leaves have brown spots.” I’ll search the available crop notes.<div class="note">This version retrieves existing notes and does not generate diagnoses.</div>
+                        <div class="bubble bot"><strong>Describe the crop and visible symptoms.</strong>Example: “rice leaves have brown spots.” Knowledge mode searches crop notes. Enable Local AI for multilingual, evidence-grounded explanations and conversation memory.<div class="note">Local AI runs through Ollama on the backend host. It is not a model trained by this project.</div>
                         </div>
                     </div>
                     <div class="chips"><button class="chip">Rice blast</button><button class="chip">Yellow rust in
