@@ -88,3 +88,8 @@ For agronomic treatment decisions, confirm the diagnosis and advice with a quali
 ## Publishing and data handling
 
 Check source licenses, attribution, and consent before publishing datasets or model artifacts. Do not commit private farmer photos or personal details. The contribution queue currently writes to a local JSONL file; serverless deployments may not provide durable storage. Use an external database or storage service before relying on submissions in a public deployment.
+
+
+## Local LLM assistant
+
+The optional Local AI mode uses an open-weight model served by Ollama on infrastructure you control. It does not call OpenAI or Google Gemini APIs. See docs/LOCAL_AI_SETUP.md. Start the existing application with uvicorn app:app --reload. The new routes are under /api/assistant; the existing /api/chat retrieval route remains available. GitHub hosts source code only: deploy the backend and Ollama model on a machine/server that can reach each other.

@@ -520,3 +520,8 @@ def pending():
             if record.get("status") == "pending_review"
         ]
     }
+
+
+# Additive locally hosted assistant; existing API routes remain unchanged.
+from agrivision_m1.router import router as local_ai_router
+app.include_router(local_ai_router, prefix="/api/assistant", tags=["Local AI Assistant"])

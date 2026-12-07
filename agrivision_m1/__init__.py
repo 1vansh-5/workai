@@ -1,0 +1,1 @@
+"""AgriVision local AI package."""
