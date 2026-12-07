@@ -835,9 +835,8 @@
                 addBubble(view + '\n\n' + result.message, 'bot', result.matches || []);
             }
         } catch (error) {
-            result.message = 'Knowledge search is unavailable right now.';
+            addBubble(view + '\n\nCould not retrieve local guidance: ' + error.message, 'bot');
         }
-        addBubble(`${view}\n\n${result.message}`, 'bot', result.matches || []);
     } catch (error) {
         addBubble(`Could not scan this image in the browser: ${error.message}`, 'bot');
     } finally {
