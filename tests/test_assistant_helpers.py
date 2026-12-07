@@ -24,6 +24,35 @@ def test_bacterial_blight_retrieval_is_specific(tmp_path):
     assert [item["title"] for item in results] == ["Bacterial leaf blight"]
 
 
+def test_natural_rice_blast_question_retrieves_evidence(tmp_path):
+    path = tmp_path / "knowledge.json"
+    path.write_text(json.dumps([
+        {"n": "Rice blast", "c": ["rice", "paddy"], "k": ["blast"],
+         "cure": ["Remove badly infected plants"], "prev": ["Resistant varieties"]},
+        {"n": "Bacterial leaf blight", "c": ["rice", "paddy"],
+         "k": ["bacterial", "blight"], "cure": ["Drain the field"], "prev": ["Clean seed"]},
+    ]), encoding="utf-8")
+    results = KnowledgeSearch(str(path)).search(
+        "I am asking about rice blast disease. What did we discuss earlier?",
+        crop="rice",
+    )
+    assert results
+    assert results[0]["title"] == "Rice blast"
+
+
+def test_image_assistant_prompt_retrieves_disease_evidence(tmp_path):
+    path = tmp_path / "knowledge.json"
+    path.write_text(json.dumps([
+        {"n": "Rice blast", "c": ["rice", "paddy"], "k": ["blast"],
+         "cure": ["Remove badly infected plants"], "prev": ["Resistant varieties"]},
+    ]), encoding="utf-8")
+    results = KnowledgeSearch(str(path)).search(
+        "Please explain this experimental image-model suggestion and relevant local guidance for rice. rice blast",
+        crop="rice",
+    )
+    assert results and results[0]["title"] == "Rice blast"
+
+
 def test_hindi_query_expands_to_english_disease_terms(tmp_path):
     path = tmp_path / "knowledge.json"
     path.write_text(json.dumps([{
