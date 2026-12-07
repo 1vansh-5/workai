@@ -13,7 +13,6 @@ jobs:
         with:
           python-version: "3.11"
       - run: python -m pip install --upgrade pip
-      # Lightweight unit-test environment. Runtime/model dependencies are installed
-      # separately from requirements.txt on the backend host (PyTorch is large).
+      # Keep CI lightweight; full ML dependencies are installed on the backend host.
       - run: pip install -r requirements-ci.txt
-      - run: pytest -q
+      - run: PYTHONPATH=. pytest -q
