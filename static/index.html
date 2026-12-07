@@ -834,7 +834,7 @@
                 if (!response.ok) throw new Error(result.detail || 'Search returned HTTP ' + response.status);
                 addBubble(view + '\n\n' + result.message, 'bot', result.matches || []);
             }
-        }         } catch (error) {
+        } catch (error) {
             result.message = 'Knowledge search is unavailable right now.';
         }
         addBubble(`${view}\n\n${result.message}`, 'bot', result.matches || []);
