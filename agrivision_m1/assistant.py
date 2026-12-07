@@ -182,7 +182,13 @@ class Assistant:
         )
         evidence = self.knowledge.search(" ".join(search_parts), effective_crop)
 
-        intent_text = message.casefold()
+        # Follow-up intent must inherit the topic from conversation context.
+        # Otherwise "What did we discuss earlier?" is incorrectly tagged as general.
+        recent_user_context = " ".join(
+            item.get("content", "") for item in history
+            if item.get("role") == "user" and item.get("content")
+        )
+        intent_text = f"{recent_user_context} {message}".casefold()
         if image_prediction:
             intent_text += " " + str(image_prediction.get("condition", ""))
         intent = "disease_information" if any(x in intent_text for x in DISEASE_MARKERS) else "general_agriculture"
