@@ -1,8 +1,8 @@
 # AgriVision
 
-AgriVision is an experimental Rice and Maize image-classification demo with crop-note search, optional Kisan Call Centre (KCC) retrieval, crop recommendations, and historical production estimates.
+AgriVision is an experimental agricultural decision-support prototype combining Rice and Maize image classification, local crop-knowledge retrieval, optional Kisan Call Centre (KCC) retrieval, crop recommendations, historical production estimates, and an optional multilingual local AI assistant.
 
-The photo classifier runs in the browser using ONNX Runtime Web. Chat searches existing notes and, when available, KCC records. There is no trained generative language model and the app does not generate diagnoses.
+The photo classifier can run in the browser using ONNX Runtime Web. The optional Local AI mode uses an Ollama-served open-weight language model on the backend host, retrieves local crop notes, and stores conversation context in SQLite by default or PostgreSQL when configured. The language model is not trained by this project and is constrained to supplied evidence; its responses are not guaranteed diagnoses.
 
 ## Current image model
 
@@ -51,11 +51,23 @@ The source CSVs do not document measurement units. These are dataset results, no
 
 ## API routes
 
+### Existing application
+
 - `GET /api/health` - reports service, model, knowledge-base, and KCC status.
 - `POST /api/chat` - searches the local knowledge notes and, if the service responds, matching KCC records.
 - `POST /api/recommend-crop` - returns ranked crop matches for the supplied soil and weather values.
 - `POST /api/predict-production` - estimates historical production from the supplied location, year, crop, weather, soil, and area values.
 - `POST /api/contributions` - accepts a suggestion for review. Suggestions are not automatically trusted or used to train a model.
+
+### Optional local AI assistant
+
+- `GET /api/assistant/health` - checks whether the configured Ollama model is reachable.
+- `POST /api/assistant/chat` - multilingual evidence-grounded text chat with saved conversation context.
+- `POST /api/assistant/chat-with-image` - multipart image-assisted chat through the experimental server-side classifier.
+- `POST /api/assistant/diagnose` - returns experimental image-model suggestions only.
+- `POST /api/assistant/recommend-crop` - local crop recommender endpoint.
+
+See `docs/LOCAL_AI_SETUP.md` for installation and `docs/LOCAL_AI_UPGRADE.md` for request examples and limitations. Conversation IDs are prototype identifiers, not user authentication: do not expose this API publicly without adding authentication and per-user conversation ownership checks.
 
 The scan classifier is browser-side; there is no `/api/scan` route.
 
