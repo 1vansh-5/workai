@@ -1,4 +1,83 @@
-from agrivision_m1.knowledge import tokens
+import json
+
+from agrivision_m1.assistant import answer_is_grounded, detect_language, render_evidence_answer
+from agrivision_m1.knowledge import KnowledgeSearch, tokens
+from agrivision_m1.ollama import build_messages
+
+
 def test_tokens_remove_common_words():
- assert "rice" in tokens("Rice leaves show brown spots")
- assert "leaves" not in tokens("Rice leaves show brown spots")
+    assert "rice" in tokens("Rice leaves show brown spots")
+    assert "leaves" not in tokens("Rice leaves show brown spots")
+
+
+def test_bacterial_blight_retrieval_is_specific(tmp_path):
+    path = tmp_path / "knowledge.json"
+    path.write_text(json.dumps([
+        {"n": "Bacterial leaf blight", "c": ["rice", "paddy"],
+         "k": ["bacterial", "blight", "blb"], "cure": ["Drain the field"], "prev": ["Clean seed"]},
+        {"n": "Rice blast", "c": ["rice", "paddy"],
+         "k": ["blast"], "cure": ["Remove badly infected plants"], "prev": ["Resistant varieties"]},
+    ]), encoding="utf-8")
+    results = KnowledgeSearch(str(path)).search(
+        "How can I manage bacterial leaf blight in paddy?", crop="rice"
+    )
+    assert [item["title"] for item in results] == ["Bacterial leaf blight"]
+
+
+def test_hindi_query_expands_to_english_disease_terms(tmp_path):
+    path = tmp_path / "knowledge.json"
+    path.write_text(json.dumps([{
+        "n": "Bacterial leaf blight", "c": ["rice", "paddy"],
+        "k": ["bacterial", "blight"], "cure": ["Drain the field"], "prev": ["Clean seed"],
+    }]), encoding="utf-8")
+    results = KnowledgeSearch(str(path)).search("धान में जीवाणु झुलसा कैसे रोकें?", crop="rice")
+    assert results and results[0]["title"] == "Bacterial leaf blight"
+
+
+def test_language_detection_supports_hindi_hinglish_and_english():
+    assert detect_language("धान में झुलसा कैसे रोकें?") == "hi"
+    assert detect_language("Dhaan mein jhulsa kaise rokein?") == "hinglish"
+    assert detect_language("How do I manage rice blast?") == "en"
+
+
+def test_validator_rejects_unsupported_region_and_chemical():
+    evidence = [{"title": "Rice blast", "cause": None,
+                 "treatment": ["Remove badly infected plants"], "prevention": ["Resistant varieties"]}]
+    assert not answer_is_grounded(
+        "Rice blast is a significant concern in Bihar.", evidence,
+        "How do I treat rice blast?", region="Bihar",
+    )
+    assert not answer_is_grounded("Spray mancozeb at 2 ml/l.", evidence, "How do I treat rice blast?")
+
+
+def test_validator_rejects_invented_cause():
+    evidence = [{"title": "Rice blast", "cause": None, "treatment": [], "prevention": []}]
+    assert not answer_is_grounded(
+        "Rice blast is caused by a fungus.", evidence, "What causes rice blast?"
+    )
+
+
+def test_missing_evidence_answer_is_cautious():
+    answer = render_evidence_answer([], "en")
+    assert "no reliable matching record" in answer
+    assert "KVK" in answer
+
+
+def test_null_cause_is_explicit_in_deterministic_answer():
+    answer = render_evidence_answer([{
+        "title": "Rice blast", "cause": None,
+        "treatment": ["Remove badly infected plants"],
+        "prevention": ["Resistant varieties"], "quality": [], "source": "Local library",
+    }])
+    assert "not documented" in answer
+    assert "Remove badly infected plants" in answer
+
+
+def test_ollama_messages_include_bounded_history():
+    history = [
+        {"role": "user", "content": "Rice blast?"},
+        {"role": "assistant", "content": "What stage is the crop?"},
+    ]
+    messages = build_messages("system", "follow-up", history)
+    assert [item["role"] for item in messages] == ["system", "user", "assistant", "user"]
+    assert messages[-1]["content"] == "follow-up"

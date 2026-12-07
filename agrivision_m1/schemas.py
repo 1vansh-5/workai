@@ -1,5 +1,12 @@
+from typing import Literal
 
 from pydantic import BaseModel, Field
+
+
+class ImagePredictionContext(BaseModel):
+    crop: str = Field(min_length=1, max_length=80)
+    condition: str = Field(min_length=1, max_length=160)
+    score: float = Field(ge=0, le=1)
 
 
 class AssistantChatRequest(BaseModel):
@@ -7,6 +14,8 @@ class AssistantChatRequest(BaseModel):
     crop: str | None = Field(default=None, max_length=80)
     region: str | None = Field(default=None, max_length=120)
     conversation_id: int | None = Field(default=None, ge=1)
+    language: Literal["auto", "en", "hi", "hinglish"] = "auto"
+    image_prediction: ImagePredictionContext | None = None
 
 
 class AssistantChatResponse(BaseModel):
@@ -16,6 +25,10 @@ class AssistantChatResponse(BaseModel):
     conversation_id: int | None = None
     model: str
     persistence: str = "not_attempted"
+    language: str = "en"
+    grounded: bool = False
+    validation: str = "not_checked"
+    image_prediction: dict | None = None
 
 
 class CropRecommendationRequest(BaseModel):
