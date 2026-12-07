@@ -3,7 +3,7 @@ from pathlib import Path
 from agrivision_m1.config import settings
 STOP={"the","and","for","with","from","this","that","are","you","your","how","what","can","has","have","into","about","plant","crop","leaf","leaves","symptom","symptoms"}
 def tokens(value:str)->set[str]:
- return {w for w in re.findall(r"[a-zA-Z][a-zA-Z-]{1,}|[\u0900-\u097f]+",value.casefold()) if len(w)>2 and w not in STOP}
+ return {w for w in re.findall(r"[a-zA-Z][a-zA-Z-]{1,}|[\\u0900-\\u097f]+",value.casefold()) if len(w)>2 and w not in STOP}
 class KnowledgeSearch:
  def __init__(self,path:str|None=None): self.path=Path(path or settings.knowledge_file)
  def search(self,query:str,crop:str|None=None,limit:int=4)->list[dict]:
