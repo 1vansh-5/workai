@@ -10,7 +10,6 @@ from agrivision_m1.models import Conversation, Message
 from agrivision_m1.ollama import LocalModelUnavailable, OllamaClient
 from agrivision_m1.schemas import AssistantChatRequest, AssistantChatResponse, CropRecommendationRequest
 from tabular_models import recommend_crop
-from vision_model import predict_plant_image
 
 log = logging.getLogger("uvicorn.error")
 router = APIRouter()
@@ -29,7 +28,8 @@ async def assistant_health():
         "external_llm_api": False,
         "conversation_memory": True,
         "languages": ["en", "hi", "hinglish"],
-        "image_assistant": True,
+        "browser_image_classifier": True,
+        "server_image_classifier": "optional; install requirements-vision.txt for local server-side inference",
     }
 
 
@@ -120,12 +120,24 @@ async def _read_image(file: UploadFile) -> bytes:
 
 
 def _predict(raw: bytes, crop: str | None):
+    # Keep PyTorch out of the default serverless runtime. Browser ONNX inference
+    # is the primary hosted scan path; install requirements-vision.txt to enable
+    # this optional server-side endpoint on a machine that has enough resources.
     try:
+        from vision_model import predict_plant_image
         predictions = predict_plant_image(raw, crop=crop, top_n=3)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except ImportError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Server-side image inference is optional. Install requirements-vision.txt; browser ONNX scanning remains available.",
+        ) from exc
     if predictions is None:
-        raise HTTPException(status_code=503, detail="The trained image model is not available.")
+        raise HTTPException(
+            status_code=503,
+            detail="Server-side image model or optional vision dependencies are unavailable. Use the browser ONNX scanner.",
+        )
     return predictions
 
 
