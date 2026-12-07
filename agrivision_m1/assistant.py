@@ -134,10 +134,21 @@ def render_evidence_answer(evidence: list[dict[str, Any]], language: str = "en",
                 lines.append(f"{label}:")
                 lines.extend(f"- {value}" for value in values)
         lines.append(f"Source: {record.get('source', 'Local knowledge library')}")
-    lines.append(
-        "These notes are decision support, not a confirmed diagnosis. "
-        "Follow product labels and seek local expert confirmation before treatment."
-    )
+    if language == "hi":
+        lines.append(
+            "ये नोट्स केवल निर्णय लेने में सहायता के लिए हैं, पुष्ट निदान नहीं। "
+            "उपचार से पहले उत्पाद के लेबल का पालन करें और स्थानीय कृषि विशेषज्ञ से पुष्टि करें।"
+        )
+    elif language == "hinglish":
+        lines.append(
+            "Yeh notes sirf decision support hain, confirmed diagnosis nahi. "
+            "Treatment se pehle product label follow karein aur local agriculture expert se confirm karein."
+        )
+    else:
+        lines.append(
+            "These notes are decision support, not a confirmed diagnosis. "
+            "Follow product labels and seek local expert confirmation before treatment."
+        )
     return "\n".join(lines)
 
 
