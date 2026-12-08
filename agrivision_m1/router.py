@@ -1,4 +1,5 @@
 import logging
+from urllib.parse import urlparse
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from sqlalchemy import select
@@ -21,18 +22,30 @@ ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
 @router.get("/health")
 async def assistant_health():
+    base_url = settings.ollama_base_url.strip()
+    parsed = urlparse(base_url)
+    host = (parsed.hostname or "").casefold()
+    is_cloud = parsed.scheme == "https" and (
+        host == "ollama.com" or host.endswith(".ollama.com")
+    )
+    credentials_configured = bool(settings.ollama_api_key.strip()) if is_cloud else True
     return {
-        "provider": "local_ollama",
+        "provider": "ollama_cloud" if is_cloud else "self_hosted_ollama",
         "model": settings.ollama_model,
         "model_available": await client.health(),
-        "ollama_configured": bool(settings.ollama_base_url.strip()),
+        "model_check": "not_run_to_avoid_paid_inference" if is_cloud else "local_model_inventory",
+        "credentials_configured": credentials_configured,
+        "ollama_configured": bool(base_url) and credentials_configured,
         "deployment_note": (
-            "Set OLLAMA_BASE_URL to a network-reachable Ollama server; "
-            "localhost on Vercel is not the developer's computer."
-            if not settings.ollama_base_url.strip()
-            else "Ollama endpoint is configured; model availability is checked separately."
+            "Add OLLAMA_API_KEY as a server-side environment variable."
+            if is_cloud and not credentials_configured
+            else "Ollama Cloud credentials are configured; first chat verifies model access."
+            if is_cloud
+            else "Set OLLAMA_BASE_URL to a network-reachable Ollama server."
+            if not base_url
+            else "Self-hosted Ollama endpoint is configured; model availability is checked separately."
         ),
-        "external_llm_api": False,
+        "external_llm_api": is_cloud,
         "conversation_memory": True,
         "languages": ["en", "hi", "hinglish"],
         "image_assistant": True,
