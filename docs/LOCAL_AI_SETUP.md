@@ -18,7 +18,16 @@
 7. Open `http://127.0.0.1:8000`, then visit `/docs`, check `GET /api/assistant/health`, and test `POST /api/assistant/chat`.
 
 ## GitHub and deployment
-GitHub stores source code but does not run Ollama inference. Never add database passwords or private endpoints to repository files. Configure DATABASE_URL and OLLAMA_BASE_URL as environment variables on the backend host. Ollama must be reachable from that host. GitHub Actions runs tests but does not validate live model inference unless the runner is provisioned with Ollama and the model.
+GitHub stores source code but does not run Ollama inference. Never add database passwords, API keys, or private endpoints to repository files.
+
+- Local development defaults to `http://127.0.0.1:11434`; start Ollama and run `ollama pull llama3.2:3b`.
+- Vercel does not run your PC's Ollama process. Its serverless functions cannot reach `127.0.0.1` on your computer.
+- To enable the AI assistant on Vercel, deploy Ollama on a separate server with a private, authenticated network path reachable from the Vercel function, then set `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, and `OLLAMA_TIMEOUT_SECONDS` in Vercel Project Settings → Environment Variables. Do not expose an unauthenticated Ollama port to the public internet.
+- If `OLLAMA_BASE_URL` is absent on Vercel, the health endpoint reports `ollama_configured: false` and chat returns a clear HTTP 503 instead of attempting localhost.
+- Configure `DATABASE_URL` separately if conversations must persist across serverless invocations. The default Vercel SQLite file in `/tmp` is ephemeral.
+- GitHub Actions runs automated tests but does not validate live model inference unless the runner is provisioned with a reachable Ollama service and the configured model.
+
+For a local PC, leave `OLLAMA_BASE_URL` unset; the default localhost address is correct there.
 
 ## Limitations
 Keyword retrieval is not vector search. The LLM can still be wrong; its prompt requires cautious, evidence-grounded answers. The existing image model is experimental. SQLAlchemy create_all is a development bootstrap, not a production migration strategy; add Alembic before schema evolution. Existing model metrics do not prove real-world agricultural performance. Synthetic training examples are not expert-approved agronomic data.
