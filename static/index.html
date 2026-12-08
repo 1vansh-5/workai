@@ -751,12 +751,34 @@
             try {
                 let response;
                 if (useLocalAI && imageFile) {
-                    const form = new FormData();
-                    form.append('file', imageFile); form.append('message', text);
-                    form.append('crop', $('crop').value || '');
-                    form.append('language', $('chatLanguage').value);
-                    if (activeConversationId) form.append('conversation_id', String(activeConversationId));
-                    response = await fetch('/api/assistant/chat-with-image', { method: 'POST', body: form });
+                    // Run the same browser ONNX model used by Plant Scan. This
+                    // avoids requiring PyTorch or server-side image inference on Vercel.
+                    if (!browserVision) throw new Error('Browser image model is still loading. Please wait and try again.');
+                    const predictions = await classifyInBrowser(imageFile);
+                    if (!predictions.length) throw new Error('No supported crop labels were returned for this photo.');
+                    const top = predictions[0];
+                    if (top.score < 0.35) {
+                        addBubble('The experimental image model is uncertain (' + (top.score * 100).toFixed(1) + '% model score). No diagnosis was attached. Try a clearer photo and confirm with your local KVK.', 'bot');
+                        return;
+                    }
+                    const parts = top.label.split('::');
+                    const imageCrop = parts[0];
+                    const payload = {
+                        message: text,
+                        crop: $('crop').value || imageCrop,
+                        language: $('chatLanguage').value,
+                        conversation_id: activeConversationId,
+                        image_prediction: {
+                            crop: imageCrop,
+                            condition: parts.slice(1).join('::') || 'unknown condition',
+                            score: top.score
+                        }
+                    };
+                    response = await fetch('/api/assistant/chat', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
                 } else {
                     const endpoint = useLocalAI ? '/api/assistant/chat' : '/api/chat';
                     const payload = useLocalAI
