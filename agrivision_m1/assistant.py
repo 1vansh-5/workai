@@ -197,7 +197,7 @@ class Assistant:
             return {
                 "answer": render_evidence_answer([], response_language, image_prediction),
                 "intent": intent, "evidence": [], "model": settings.ollama_model,
-                "language": response_language, "grounded": True,
+                "language": response_language, "grounded": False,
                 "validation": "no_evidence_fallback", "image_prediction": image_prediction,
             }
 
