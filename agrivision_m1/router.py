@@ -10,7 +10,6 @@ from agrivision_m1.models import Conversation, Message
 from agrivision_m1.ollama import LocalModelUnavailable, OllamaClient
 from agrivision_m1.schemas import AssistantChatRequest, AssistantChatResponse, CropRecommendationRequest
 from tabular_models import recommend_crop
-from vision_model import predict_plant_image
 
 log = logging.getLogger("uvicorn.error")
 router = APIRouter()
@@ -26,6 +25,13 @@ async def assistant_health():
         "provider": "local_ollama",
         "model": settings.ollama_model,
         "model_available": await client.health(),
+        "ollama_configured": bool(settings.ollama_base_url.strip()),
+        "deployment_note": (
+            "Set OLLAMA_BASE_URL to a network-reachable Ollama server; "
+            "localhost on Vercel is not the developer's computer."
+            if not settings.ollama_base_url.strip()
+            else "Ollama endpoint is configured; model availability is checked separately."
+        ),
         "external_llm_api": False,
         "conversation_memory": True,
         "languages": ["en", "hi", "hinglish"],
@@ -120,12 +126,22 @@ async def _read_image(file: UploadFile) -> bytes:
 
 
 def _predict(raw: bytes, crop: str | None):
+    # Keep optional PyTorch imports out of the default Vercel deployment.
     try:
+        from vision_model import predict_plant_image
         predictions = predict_plant_image(raw, crop=crop, top_n=3)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except ImportError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Server-side image inference is optional. Use the browser ONNX scanner or install requirements-vision.txt.",
+        ) from exc
     if predictions is None:
-        raise HTTPException(status_code=503, detail="The trained image model is not available.")
+        raise HTTPException(
+            status_code=503,
+            detail="Server-side image model or optional dependencies are unavailable. Use the browser ONNX scanner.",
+        )
     return predictions
 
 

@@ -110,3 +110,27 @@ def test_ollama_messages_include_bounded_history():
     messages = build_messages("system", "follow-up", history)
     assert [item["role"] for item in messages] == ["system", "user", "assistant", "user"]
     assert messages[-1]["content"] == "follow-up"
+
+
+def test_universal_notes_are_kept_when_crop_is_selected(tmp_path):
+    path = tmp_path / "knowledge.json"
+    path.write_text(json.dumps([
+        {"n": "Nitrogen deficiency", "c": ["any"], "k": ["nitrogen", "yellowing"],
+         "cure": ["Use a soil test"], "prev": ["Balanced nutrition"]},
+        {"n": "Rice blast", "c": ["rice"], "k": ["blast"],
+         "cure": ["Remove badly infected plants"], "prev": ["Resistant varieties"]},
+    ]), encoding="utf-8")
+    results = KnowledgeSearch(str(path)).search(
+        "Rice leaves are yellowing", crop="rice"
+    )
+    assert results
+    assert results[0]["title"] == "Nitrogen deficiency"
+
+
+def test_no_evidence_is_not_reported_as_grounded():
+    from agrivision_m1.assistant import Assistant
+
+    # A no-evidence response is a safe fallback, not an evidence-backed answer.
+    result = render_evidence_answer([], "en")
+    assert "no reliable matching record" in result
+    assert answer_is_grounded(result, [], "What is this disease?") is False
