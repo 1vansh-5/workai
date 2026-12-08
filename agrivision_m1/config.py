@@ -15,7 +15,9 @@ DEFAULT_DATABASE_URL = (
 class Settings(BaseSettings):
     app_name: str = "AgriVision Local AI"
     database_url: str = DEFAULT_DATABASE_URL
-    ollama_base_url: str = "http://127.0.0.1:11434"
+    # On Vercel, localhost is the serverless function itself, not the user computer.
+    # Require an explicitly configured, network-reachable Ollama host there.
+    ollama_base_url: str = "" if os.getenv("VERCEL") == "1" else "http://127.0.0.1:11434"
     ollama_model: str = "llama3.2:3b"
     ollama_timeout_seconds: float = 120.0
     knowledge_file: str = str(ROOT / "data" / "knowledge.json")
