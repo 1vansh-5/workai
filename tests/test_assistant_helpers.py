@@ -2,7 +2,7 @@ import json
 
 from agrivision_m1.assistant import answer_is_grounded, detect_language, render_evidence_answer
 from agrivision_m1.knowledge import KnowledgeSearch, tokens
-from agrivision_m1.ollama import build_messages
+from agrivision_m1.ollama import OllamaClient, build_messages
 
 
 def test_tokens_remove_common_words():
@@ -134,3 +134,38 @@ def test_no_evidence_is_not_reported_as_grounded():
     result = render_evidence_answer([], "en")
     assert "no reliable matching record" in result
     assert answer_is_grounded(result, [], "What is this disease?") is False
+
+
+def test_ollama_cloud_detection_and_bearer_header(monkeypatch):
+    from agrivision_m1.config import settings
+
+    monkeypatch.setattr(settings, "ollama_api_key", "test-secret")
+    assert OllamaClient._is_cloud("https://ollama.com") is True
+    assert OllamaClient._is_cloud("http://ollama.com") is False
+    assert OllamaClient._is_cloud("http://127.0.0.1:11434") is False
+    assert OllamaClient._headers() == {"Authorization": "Bearer test-secret"}
+
+
+def test_ollama_cloud_chat_url_variants():
+    assert OllamaClient._chat_url("https://ollama.com") == "https://ollama.com/api/chat"
+    assert OllamaClient._chat_url("https://ollama.com/api") == "https://ollama.com/api/chat"
+
+
+def test_ollama_cloud_health_does_not_send_inference(monkeypatch):
+    import asyncio
+    from agrivision_m1.config import settings
+
+    monkeypatch.setattr(settings, "ollama_base_url", "https://ollama.com")
+    assert asyncio.run(OllamaClient().health()) is None
+
+
+def test_ollama_cloud_missing_key_fails_before_network(monkeypatch):
+    import asyncio
+    import pytest
+    from agrivision_m1.config import settings
+    from agrivision_m1.ollama import LocalModelUnavailable
+
+    monkeypatch.setattr(settings, "ollama_base_url", "https://ollama.com")
+    monkeypatch.setattr(settings, "ollama_api_key", "")
+    with pytest.raises(LocalModelUnavailable, match="OLLAMA_API_KEY is required"):
+        asyncio.run(OllamaClient().chat("system", "hello"))

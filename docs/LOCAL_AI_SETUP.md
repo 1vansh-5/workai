@@ -22,8 +22,8 @@ GitHub stores source code but does not run Ollama inference. Never add database 
 
 - Local development defaults to `http://127.0.0.1:11434`; start Ollama and run `ollama pull llama3.2:3b`.
 - Vercel does not run your PC's Ollama process. Its serverless functions cannot reach `127.0.0.1` on your computer.
-- To enable the AI assistant on Vercel, deploy Ollama on a separate server with a private, authenticated network path reachable from the Vercel function, then set `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, and `OLLAMA_TIMEOUT_SECONDS` in Vercel Project Settings → Environment Variables. Do not expose an unauthenticated Ollama port to the public internet.
-- If `OLLAMA_BASE_URL` is absent on Vercel, the health endpoint reports `ollama_configured: false` and chat returns a clear HTTP 503 instead of attempting localhost.
+- **Ollama Cloud:** set `OLLAMA_BASE_URL=https://ollama.com`, `OLLAMA_MODEL` set to a model enabled for your Ollama Cloud account, and `OLLAMA_API_KEY` in your hosting provider's environment settings. Create the key in your Ollama account settings. The backend sends it only as an Authorization Bearer header; never put it in browser code, GitHub, or chat.\n- **Self-hosted alternative:** deploy Ollama on a separate server with a private, authenticated network path reachable from the backend, then set `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, and `OLLAMA_TIMEOUT_SECONDS`. Do not expose an unauthenticated Ollama port to the public internet.
+- If `OLLAMA_BASE_URL` is absent on Vercel, the health endpoint reports `ollama_configured: false` and chat returns a clear HTTP 503 instead of attempting localhost. Cloud health checks deliberately avoid sending a paid inference request; the first chat verifies model access.
 - Configure `DATABASE_URL` separately if conversations must persist across serverless invocations. The default Vercel SQLite file in `/tmp` is ephemeral.
 - GitHub Actions runs automated tests but does not validate live model inference unless the runner is provisioned with a reachable Ollama service and the configured model.
 
