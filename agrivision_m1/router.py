@@ -25,6 +25,13 @@ async def assistant_health():
         "provider": "local_ollama",
         "model": settings.ollama_model,
         "model_available": await client.health(),
+        "ollama_configured": bool(settings.ollama_base_url.strip()),
+        "deployment_note": (
+            "Set OLLAMA_BASE_URL to a network-reachable Ollama server; "
+            "localhost on Vercel is not the developer's computer."
+            if not settings.ollama_base_url.strip()
+            else "Ollama endpoint is configured; model availability is checked separately."
+        ),
         "external_llm_api": False,
         "conversation_memory": True,
         "languages": ["en", "hi", "hinglish"],
