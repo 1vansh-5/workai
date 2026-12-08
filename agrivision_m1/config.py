@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     # On Vercel, localhost is the serverless function itself, not the user computer.
     # Require an explicitly configured, network-reachable Ollama host there.
     ollama_base_url: str = "" if os.getenv("VERCEL") == "1" else "http://127.0.0.1:11434"
+    # Server-side bearer token for Ollama Cloud or an authenticated Ollama gateway.
+    ollama_api_key: str = ""
     ollama_model: str = "llama3.2:3b"
     ollama_timeout_seconds: float = 120.0
     knowledge_file: str = str(ROOT / "data" / "knowledge.json")
