@@ -99,16 +99,20 @@ class KnowledgeSearch:
                 continue
             aliases = as_list(row.get("c"))
             alias_tokens = tokens(" ".join(aliases))
-            if crop_tokens and aliases and not (
+            # Notes tagged "any" apply to every crop and must not be
+            # discarded just because the user selected a specific crop.
+            universal_note = any(alias.strip().casefold() == "any" for alias in aliases)
+            crop_matches = (
                 crop_tokens & alias_tokens
                 or any(crop.casefold() in alias.casefold() for alias in aliases)
-            ):
+            )
+            if crop_tokens and aliases and not universal_note and not crop_matches:
                 continue
 
             detected_crop_tokens = set()
             for alias in aliases:
                 words = tokens(alias)
-                if words and words.issubset(query_tokens):
+                if alias.strip().casefold() != "any" and words and words.issubset(query_tokens):
                     detected_crop_tokens.update(words)
             disease_tokens = query_tokens - detected_crop_tokens - crop_tokens
             if not disease_tokens:
@@ -117,7 +121,10 @@ class KnowledgeSearch:
             title_words = tokens(str(row.get("n", "")))
             keyword_words = tokens(" ".join(as_list(row.get("k"))))
             detail_words = tokens(" ".join(
-                as_list(row.get("cure")) + as_list(row.get("prev")) + as_list(row.get("q"))
+                as_list(row.get("cure"))
+                + as_list(row.get("prev"))
+                + as_list(row.get("q"))
+                + as_list(row.get("cause"))
             ))
             core_words = title_words | keyword_words
             score = (
@@ -128,7 +135,10 @@ class KnowledgeSearch:
             # Real farmer questions and image prompts contain filler words.
             # Rank on positive disease/title overlap instead of requiring every
             # query token to occur in the disease title (which caused false misses).
-            minimum_score = 5 if len(disease_tokens) > 1 else 1
+            # A question may contain extra symptom/context words that are
+            # absent from the short note. One strong title/keyword match is
+            # enough to retain a candidate; the crop filter still constrains it.
+            minimum_score = 3 if len(disease_tokens) > 1 else 1
             if score >= minimum_score:
                 ranked.append((score, row))
 
